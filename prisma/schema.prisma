@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Status {
+  active
+  inactive
+  freeze
+}
+
+enum Roles {
+  superadmin
+  admin
+  teacher
+  student
+  creator
+}
+
+enum Gender {
+  male
+  female
+}
+
+enum WeekDays {
+  monday
+  tuesday
+  wednesday
+  thursday
+  friday
+  saturday
+  sunday
+}
+
+model Center {
+  id         Int      @id @default(autoincrement())
+  name       String
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  creators Creator[]
+  branches Branch[]
+
+  @@map("centers")
+}
+
+model Creator {
+  id         Int      @id @default(autoincrement())
+  fullname   String
+  phone      String   @unique
+  email      String   @unique
+  password   String
+  center_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  center Center @relation(fields: [center_id], references: [id])
+
+  @@map("creators")
+}
+
+model Branch {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  phone      String   @unique
+  addres     String
+  center_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  center  Center   @relation(fields: [center_id], references: [id])
+  users   User[]
+  courses Course[]
+  rooms   Room[]
+  groups  Group[]
+
+  @@map("branches")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  fullname   String
+  phone      String   @unique
+  email      String   @unique
+  branch_id  Int
+  role       Roles
+  birth_date DateTime
+  gender     Gender
+  photo      String?
+  password   String
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  branch        Branch         @relation(fields: [branch_id], references: [id])
+  groupStudents GroupStudent[]
+  groupTeachers GroupTeacher[]
+
+  @@map("users")
+}
+
+model Otp {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Course {
+  id             Int      @id @default(autoincrement())
+  name           String
+  branch_id      Int
+  duration_hours Int
+  duration_month Int
+  price          Decimal
+  description    String?
+  status         Status   @default(active)
+  created_at     DateTime @default(now())
+  update_at      DateTime @updatedAt
+
+  branch Branch  @relation(fields: [branch_id], references: [id])
+  groups Group[]
+
+  @@unique([name, branch_id])
+  @@map("courses")
+}
+
+model Room {
+  id         Int      @id @default(autoincrement())
+  name       String
+  branch_id  Int
+  capacity   Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  branch Branch  @relation(fields: [branch_id], references: [id])
+  groups Group[]
+
+  @@unique([name, branch_id])
+  @@map("rooms")
+}
+model Group {
+  id         Int        @id @default(autoincrement())
+  name       String
+  course_id  Int
+  room_id    Int
+  branch_id  Int
+  week_days  WeekDays[]
+  start_time String
+  end_time   String  
+  start_date DateTime
+  status     Status     @default(active)
+  created_at DateTime   @default(now())
+  update_at  DateTime   @updatedAt
+
+  branch        Branch         @relation(fields: [branch_id], references: [id])
+  course        Course         @relation(fields: [course_id], references: [id])
+  room          Room           @relation(fields: [room_id], references: [id])
+  groupStudents GroupStudent[]
+  groupTeachers GroupTeacher[]
+
+  @@unique([name, branch_id])
+  @@map("groups")
+}
+
+model GroupTeacher {
+  id         Int      @id @default(autoincrement())
+  teacher_id Int
+  group_id   Int
+  branch_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  user  User  @relation(fields: [teacher_id], references: [id])
+  group Group @relation(fields: [group_id], references: [id])
+
+  @@map("groupTeachers")
+}
+
+model GroupStudent {
+  id         Int      @id @default(autoincrement())
+  student_id Int
+  group_id   Int
+  branch_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  update_at  DateTime @updatedAt
+
+  user  User  @relation(fields: [student_id], references: [id])
+  group Group @relation(fields: [group_id], references: [id])
+
+  @@unique([group_id, student_id])
+  @@map("group_students")
+}
